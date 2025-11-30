@@ -1,0 +1,218 @@
+
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>知識轉轉樂</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to bottom right, #fdf6e3, #e0f7fa);
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      color: #333;
+    }
+
+    .wheel-container {
+      position: relative;
+      margin: 2rem auto;
+    }
+
+    #spinBtn {
+      margin-top: 1rem;
+      padding: 1rem 2rem;
+      font-size: 1.2rem;
+      background-color: #ff9800;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #questionBox {
+      margin-top: 2rem;
+    }
+
+    #options button {
+      display: block;
+      margin: 0.5rem auto;
+      padding: 0.8rem 1.5rem;
+      font-size: 1rem;
+      border: 2px solid #2196f3;
+      background-color: white;
+      color: #2196f3;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #options button:hover {
+      background-color: #2196f3;
+      color: white;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #resultBox {
+      margin-top: 2rem;
+    }
+.arrow {
+      position: absolute;
+      top: 390px;
+      left: 45.5%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-bottom: 30px solid crimson;
+    }
+
+  </style>
+
+</head>
+<body>
+  <div class="container">
+    <h1>🎡 知識轉轉樂</h1>
+    <div class="wheel-container">
+      <canvas id="wheel" width="400" height="400"></canvas>
+      <button id="spinBtn">轉盤抽題</button>
+<div class="arrow"></div>
+
+    </div>
+    <div id="questionBox" class="hidden">
+      <h2 id="questionText"></h2>
+      <div id="options"></div>
+    </div>
+    <div id="statusBox">
+      <p>連續答對：<span id="streak">0</span> / 3</p>
+    </div>
+    <div id="resultBox" class="hidden">
+      <h2 id="resultText"></h2>
+      <button onclick="restartGame()">再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [{ q: "在《消逝的聲音》中，譚榮光曾就讀於哪間中學？", options: ["皇仁書院", "聖若瑟英文中學", "英華書院", "聖言中學"], answer: 0 },{ q: "在《孫子兵法》中，秦王子嬰做了多少天皇帝？", options: ["157天", "46天", "267天", "17天"], answer: 1 },{ q: "在《魏晉的哀愁》中，王羲之有什麼思想？", options: ["法家", "道家", "儒家", "陰陽家"], answer: 2 },{ q: "在《實用中國茶療法》中，白茶屬五行中的什麼？", options: ["土", "水", "木", "金"], answer: 3 },{ q: "在《屋邨尋味記》中，媽咪麵搖晃中分為哪兩派？", options: ["揸碎派和細塊派", "撒粉化和生食派", "細塊派和大塊派", "整塊派和碎塊派"], answer: 0 },{ q: "在《中國神話》中，誰解決了十個太陽？", options: ["女媧補天", "伏羲教民捕魚", "射日英雄後羿", "神女瑤姬"], answer: 2 },{ q: "在《美好時光》中，《黃金戰士》是哪年代動畫？", options: ["90年代", "80年代", "70年代", "60年代"], answer: 1 },{ q: "在《三國成語故事》中，比喻關係密切的是？", options: ["唇齒相依", "別出心裁", "你死我活", "唇亡齒寒"], answer: 0 },{ q: "在《吃的江湖》中，蟹中極品是什麼？", options: ["大閘蟹", "黃油蟹", "花蟹", "三點蟹"], answer: 1 },{ q: "在《九龍城寨簡史》中，羅亞添是什麼身份？", options: ["當時香港三合會的着領", "右哨干總員", "額外外委員", "防兵"], answer: 0 }];
+    let usedIndexes = [];
+    let streak = 0;
+
+    const wheel = document.getElementById("wheel");
+    const ctx = wheel.getContext("2d");
+    const spinBtn = document.getElementById("spinBtn");
+    const questionBox = document.getElementById("questionBox");
+    const questionText = document.getElementById("questionText");
+    const optionsBox = document.getElementById("options");
+    const streakDisplay = document.getElementById("streak");
+    const resultBox = document.getElementById("resultBox");
+    const resultText = document.getElementById("resultText");
+	const corranswer = document.getElementById("corranswer");
+
+    function drawWheel() {
+      const num = questions.length;
+      const angle = (2 * Math.PI) / num;
+      for (let i = 0; i < num; i++) {
+        ctx.beginPath();
+        ctx.moveTo(200, 200);
+        ctx.fillStyle = i % 2 === 0 ? "#ffcc80" : "#ffe0b2";
+        ctx.arc(200, 200, 200, i * angle, (i + 1) * angle);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(200, 200);
+        ctx.rotate(i * angle + angle / 2);
+        ctx.fillStyle = "#333";
+        ctx.font = "14px sans-serif";
+        ctx.fillText(`題目 ${i + 1}`, 100, 0);
+        ctx.restore();
+      }
+    }
+
+    function spinWheel() {
+      if (usedIndexes.length >= questions.length) {
+        alert("所有題目已抽完！");
+        
+	restartGame();
+      }
+
+      let index;
+      do {
+        index = Math.floor(Math.random() * questions.length);
+      } while (usedIndexes.includes(index));
+
+      usedIndexes.push(index);
+
+      const anglePerSlice = 360 / questions.length;
+      const rotation = 360 * 5 + anglePerSlice * index + anglePerSlice / 2;
+
+      wheel.style.transition = "transform 3s ease-out";
+      wheel.style.transform = `rotate(${rotation}deg)`;
+
+      setTimeout(() => {
+        showQuestion(index);
+      }, 200);
+    }
+
+    function showQuestion(index) {
+      const q = questions[index];
+      questionBox.classList.remove("hidden");
+      questionText.textContent = q.q;
+      optionsBox.innerHTML = "";
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(i === q.answer, q.options[q.answer]);
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(correct, correctAnswerText) {
+  if (correct) {
+    streak++;
+    streakDisplay.textContent = streak;
+    if (streak === 3) {
+      showResult(true);
+    } else {
+      alert("✅ 答對了！繼續挑戰！");
+      spinWheel();
+    }
+  } else {
+    showResult(false, correctAnswerText);
+  }
+}
+
+    function showResult(success, correctAnswerText = "") {
+  resultBox.classList.remove("hidden");
+  questionBox.classList.add("hidden");
+  document.getElementById("spinBtn").hidden = true;
+
+  resultText.textContent = success
+    ? "🎉 恭喜你通關成功！"
+    : `❌ 答錯了，請重新開始！\n正確答案是：${correctAnswerText}`;
+}
+
+    function restartGame() {
+      usedIndexes = [];
+      streak = 0;
+      streakDisplay.textContent = "0";
+      resultBox.classList.add("hidden");
+	questionBox.classList.add("hidden");
+	document.getElementById("spinBtn").hidden = false;
+      drawWheel();
+    }
+
+    spinBtn.addEventListener("click", spinWheel);
+    drawWheel();
+  </script>
+</body>
+</html>
